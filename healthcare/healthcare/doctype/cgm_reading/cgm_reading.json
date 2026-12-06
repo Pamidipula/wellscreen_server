@@ -1,0 +1,192 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-06 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "patient",
+  "patient_name",
+  "company",
+  "connection",
+  "column_value",
+  "glucose_mg",
+  "glucose_mg_raw",
+  "trend",
+  "glucose_datetime",
+  "section_source",
+  "third_party_user_id",
+  "glucose_date_ms",
+  "dedup_key",
+  "column_device",
+  "emitter_sn",
+  "wearing_record_id",
+  "email_sha256",
+  "source_id"
+ ],
+ "fields": [
+  {
+   "fieldname": "patient",
+   "fieldtype": "Link",
+   "label": "Patient",
+   "options": "Patient",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "patient_name",
+   "fieldtype": "Data",
+   "label": "Patient Name",
+   "fetch_from": "patient.patient_name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Hospital",
+   "options": "Company",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "connection",
+   "fieldtype": "Link",
+   "label": "Connection",
+   "options": "CGM Connection"
+  },
+  {
+   "fieldname": "column_value",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "glucose_mg",
+   "fieldtype": "Float",
+   "label": "Glucose (mg/dL)",
+   "in_list_view": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "glucose_mg_raw",
+   "fieldtype": "Data",
+   "label": "Glucose Raw"
+  },
+  {
+   "fieldname": "trend",
+   "fieldtype": "Data",
+   "label": "Trend",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "glucose_datetime",
+   "fieldtype": "Datetime",
+   "label": "Measured At",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "section_source",
+   "fieldtype": "Section Break",
+   "label": "Source"
+  },
+  {
+   "fieldname": "third_party_user_id",
+   "fieldtype": "Data",
+   "label": "Third Party User ID",
+   "search_index": 1
+  },
+  {
+   "fieldname": "glucose_date_ms",
+   "fieldtype": "Data",
+   "label": "Glucose Date (ms)"
+  },
+  {
+   "fieldname": "dedup_key",
+   "fieldtype": "Data",
+   "label": "Dedup Key",
+   "unique": 1,
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_device",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "emitter_sn",
+   "fieldtype": "Data",
+   "label": "Emitter SN"
+  },
+  {
+   "fieldname": "wearing_record_id",
+   "fieldtype": "Data",
+   "label": "Wearing Record"
+  },
+  {
+   "fieldname": "email_sha256",
+   "fieldtype": "Data",
+   "label": "Email SHA256",
+   "read_only": 1
+  },
+  {
+   "fieldname": "source_id",
+   "fieldtype": "Int",
+   "label": "Server Row ID",
+   "read_only": 1,
+   "search_index": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-06 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Healthcare",
+ "name": "CGM Reading",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Healthcare Administrator",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Physician",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Nursing User",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Patient",
+   "select": 1
+  }
+ ],
+ "sort_field": "glucose_datetime",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "autoname": "hash",
+ "naming_rule": "Random",
+ "title_field": "glucose_mg",
+ "search_fields": "patient,emitter_sn,third_party_user_id"
+}

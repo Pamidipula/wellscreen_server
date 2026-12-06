@@ -1,0 +1,265 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-06 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "enabled",
+  "sync_enabled",
+  "section_yuwell",
+  "api_base",
+  "client_id",
+  "client_secret",
+  "refresh_token_ttl_days",
+  "column_yuwell",
+  "redirect_url",
+  "callback_url",
+  "public_url",
+  "webhook_secret",
+  "webhook_auth_token",
+  "section_frappe",
+  "frappe_webhook_path",
+  "frappe_oauth_callback",
+  "section_server",
+  "server_note",
+  "clinical_db_host",
+  "clinical_db_port",
+  "clinical_db_name",
+  "clinical_db_user",
+  "clinical_db_password",
+  "column_auth_db",
+  "auth_db_host",
+  "auth_db_port",
+  "auth_db_name",
+  "auth_db_user",
+  "auth_db_password",
+  "laravel_app_key",
+  "section_cursor",
+  "last_reading_id",
+  "last_event_id",
+  "last_synced_on"
+ ],
+ "fields": [
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1"
+  },
+  {
+   "fieldname": "sync_enabled",
+   "fieldtype": "Check",
+   "label": "Copy readings from the Wellscreen server",
+   "default": "1"
+  },
+  {
+   "fieldname": "section_yuwell",
+   "fieldtype": "Section Break",
+   "label": "Yuwell"
+  },
+  {
+   "fieldname": "api_base",
+   "fieldtype": "Data",
+   "label": "API Base",
+   "default": "https://anyapi-sg-test.yuwell-poctech.com/cerhub",
+   "description": "YuwellCerHub backend. The H5 login page is this URL plus /#/login."
+  },
+  {
+   "fieldname": "client_id",
+   "fieldtype": "Data",
+   "label": "Client ID"
+  },
+  {
+   "fieldname": "client_secret",
+   "fieldtype": "Password",
+   "label": "Client Secret"
+  },
+  {
+   "fieldname": "refresh_token_ttl_days",
+   "fieldtype": "Int",
+   "label": "Refresh Token Lifetime (Days)",
+   "default": "7"
+  },
+  {
+   "fieldname": "column_yuwell",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "redirect_url",
+   "fieldtype": "Data",
+   "label": "Redirect URL",
+   "description": "Must match the redirect URL Yuwell has registered."
+  },
+  {
+   "fieldname": "callback_url",
+   "fieldtype": "Data",
+   "label": "Callback URL",
+   "description": "Must match the callback URL Yuwell pushes to."
+  },
+  {
+   "fieldname": "public_url",
+   "fieldtype": "Data",
+   "label": "Public URL"
+  },
+  {
+   "fieldname": "webhook_secret",
+   "fieldtype": "Password",
+   "label": "Webhook Secret"
+  },
+  {
+   "fieldname": "webhook_auth_token",
+   "fieldtype": "Password",
+   "label": "Webhook Auth Token"
+  },
+  {
+   "fieldname": "section_frappe",
+   "fieldtype": "Section Break",
+   "label": "Frappe endpoints"
+  },
+  {
+   "fieldname": "frappe_webhook_path",
+   "fieldtype": "Data",
+   "label": "Frappe Webhook Path",
+   "read_only": 1,
+   "default": "/api/method/healthcare.healthcare.cgm.webhook"
+  },
+  {
+   "fieldname": "frappe_oauth_callback",
+   "fieldtype": "Data",
+   "label": "Frappe OAuth Callback",
+   "read_only": 1,
+   "default": "/api/method/healthcare.healthcare.cgm.oauth_callback"
+  },
+  {
+   "fieldname": "section_server",
+   "fieldtype": "Section Break",
+   "label": "Wellscreen server database"
+  },
+  {
+   "fieldname": "server_note",
+   "fieldtype": "Small Text",
+   "label": "Note",
+   "read_only": 1,
+   "default": "Glucose already stored by the Wellscreen CGM server is copied into CGM Reading. These credentials are not returned by the patient APIs."
+  },
+  {
+   "fieldname": "clinical_db_host",
+   "fieldtype": "Data",
+   "label": "Clinical DB Host",
+   "default": "127.0.0.1"
+  },
+  {
+   "fieldname": "clinical_db_port",
+   "fieldtype": "Int",
+   "label": "Clinical DB Port",
+   "default": "3306"
+  },
+  {
+   "fieldname": "clinical_db_name",
+   "fieldtype": "Data",
+   "label": "Clinical DB Name"
+  },
+  {
+   "fieldname": "clinical_db_user",
+   "fieldtype": "Data",
+   "label": "Clinical DB User"
+  },
+  {
+   "fieldname": "clinical_db_password",
+   "fieldtype": "Password",
+   "label": "Clinical DB Password"
+  },
+  {
+   "fieldname": "column_auth_db",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "auth_db_host",
+   "fieldtype": "Data",
+   "label": "Auth DB Host",
+   "default": "127.0.0.1"
+  },
+  {
+   "fieldname": "auth_db_port",
+   "fieldtype": "Int",
+   "label": "Auth DB Port",
+   "default": "3306"
+  },
+  {
+   "fieldname": "auth_db_name",
+   "fieldtype": "Data",
+   "label": "Auth DB Name"
+  },
+  {
+   "fieldname": "auth_db_user",
+   "fieldtype": "Data",
+   "label": "Auth DB User"
+  },
+  {
+   "fieldname": "auth_db_password",
+   "fieldtype": "Password",
+   "label": "Auth DB Password"
+  },
+  {
+   "fieldname": "laravel_app_key",
+   "fieldtype": "Password",
+   "label": "Server App Key",
+   "description": "Decrypts tokens already stored by the Wellscreen server. It is not returned by the CGM APIs."
+  },
+  {
+   "fieldname": "section_cursor",
+   "fieldtype": "Section Break",
+   "label": "Sync"
+  },
+  {
+   "fieldname": "last_reading_id",
+   "fieldtype": "Int",
+   "label": "Last Reading ID",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_event_id",
+   "fieldtype": "Int",
+   "label": "Last Event ID",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_synced_on",
+   "fieldtype": "Datetime",
+   "label": "Last Synced On",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-06 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Healthcare",
+ "name": "CGM Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Healthcare Administrator",
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "issingle": 1
+}

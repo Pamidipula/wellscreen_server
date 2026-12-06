@@ -1,0 +1,250 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-06 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "patient",
+  "patient_name",
+  "company",
+  "user",
+  "column_status",
+  "status",
+  "push_enabled",
+  "status_reason",
+  "section_identity",
+  "third_party_user_id",
+  "email",
+  "email_sha256",
+  "yuwell_user_uid",
+  "column_lines",
+  "high_line",
+  "low_line",
+  "authorized_at",
+  "status_changed_at",
+  "account_deleted_at",
+  "section_tokens",
+  "access_token",
+  "refresh_token",
+  "token_type",
+  "column_expiry",
+  "expires_at",
+  "refresh_token_expires_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "default": "CGM-CON-.YYYY.-",
+   "options": "CGM-CON-.YYYY.-",
+   "reqd": 1
+  },
+  {
+   "fieldname": "patient",
+   "fieldtype": "Link",
+   "label": "Patient",
+   "options": "Patient",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "patient_name",
+   "fieldtype": "Data",
+   "label": "Patient Name",
+   "fetch_from": "patient.patient_name",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Hospital",
+   "options": "Company",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User",
+   "options": "User"
+  },
+  {
+   "fieldname": "column_status",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "pending\nlinking\nactive\nmapping_failed\nrevoked\nexpired\ndeleted\nreauth_required",
+   "default": "pending",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "push_enabled",
+   "fieldtype": "Check",
+   "label": "Push Enabled",
+   "default": "1"
+  },
+  {
+   "fieldname": "status_reason",
+   "fieldtype": "Data",
+   "label": "Status Reason"
+  },
+  {
+   "fieldname": "section_identity",
+   "fieldtype": "Section Break",
+   "label": "Yuwell identity"
+  },
+  {
+   "fieldname": "third_party_user_id",
+   "fieldtype": "Data",
+   "label": "Third Party User ID",
+   "unique": 1,
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "label": "Email"
+  },
+  {
+   "fieldname": "email_sha256",
+   "fieldtype": "Data",
+   "label": "Email SHA256",
+   "read_only": 1
+  },
+  {
+   "fieldname": "yuwell_user_uid",
+   "fieldtype": "Data",
+   "label": "Yuwell User UID"
+  },
+  {
+   "fieldname": "column_lines",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "high_line",
+   "fieldtype": "Int",
+   "label": "High Line (mg/dL)"
+  },
+  {
+   "fieldname": "low_line",
+   "fieldtype": "Int",
+   "label": "Low Line (mg/dL)"
+  },
+  {
+   "fieldname": "authorized_at",
+   "fieldtype": "Datetime",
+   "label": "Authorized On"
+  },
+  {
+   "fieldname": "status_changed_at",
+   "fieldtype": "Datetime",
+   "label": "Status Changed On"
+  },
+  {
+   "fieldname": "account_deleted_at",
+   "fieldtype": "Datetime",
+   "label": "Account Deleted On"
+  },
+  {
+   "fieldname": "section_tokens",
+   "fieldtype": "Section Break",
+   "label": "Tokens"
+  },
+  {
+   "fieldname": "access_token",
+   "fieldtype": "Password",
+   "label": "Access Token"
+  },
+  {
+   "fieldname": "refresh_token",
+   "fieldtype": "Password",
+   "label": "Refresh Token"
+  },
+  {
+   "fieldname": "token_type",
+   "fieldtype": "Data",
+   "label": "Token Type",
+   "default": "Bearer"
+  },
+  {
+   "fieldname": "column_expiry",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "expires_at",
+   "fieldtype": "Datetime",
+   "label": "Access Token Expires"
+  },
+  {
+   "fieldname": "refresh_token_expires_at",
+   "fieldtype": "Datetime",
+   "label": "Refresh Token Expires"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-06 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Healthcare",
+ "name": "CGM Connection",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Healthcare Administrator",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Physician",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Nursing User",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Patient",
+   "select": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "autoname": "naming_series:",
+ "naming_rule": "By \"Naming Series\" field",
+ "title_field": "patient_name",
+ "search_fields": "patient,third_party_user_id,status"
+}

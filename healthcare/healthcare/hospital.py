@@ -126,7 +126,8 @@ def has_company_permission(doc, ptype=None, user=None, debug=False):
 			return doc.get("user_id") == user or doc.get("email") == user
 		patient = doc.get("patient")
 		if patient:
-			return frappe.db.get_value("Patient", patient, "user_id") == user
+			owner = frappe.db.get_value("Patient", patient, ["user_id", "email"], as_dict=True) or {}
+			return owner.get("user_id") == user or owner.get("email") == user
 		return True
 
 	hospitals = get_user_hospitals(user)
@@ -171,6 +172,10 @@ def get_permission_query_conditions_for_lab_test(user, doctype=None, **kwargs):
 
 def get_permission_query_conditions_for_pharmacy_order(user, doctype=None, **kwargs):
 	return get_company_permission_query_conditions("Wellscreen Pharmacy Order", user)
+
+
+def get_permission_query_conditions_for_cgm(user, doctype=None, **kwargs):
+	return get_company_permission_query_conditions(doctype, user)
 
 
 def get_permission_query_conditions_for_file(user, doctype=None, **kwargs):

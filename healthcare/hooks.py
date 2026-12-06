@@ -110,6 +110,11 @@ permission_query_conditions = {
 	"Patient Encounter": "healthcare.healthcare.hospital.get_permission_query_conditions_for_encounter",
 	"Lab Test": "healthcare.healthcare.hospital.get_permission_query_conditions_for_lab_test",
 	"Wellscreen Pharmacy Order": "healthcare.healthcare.hospital.get_permission_query_conditions_for_pharmacy_order",
+	"CGM Connection": "healthcare.healthcare.hospital.get_permission_query_conditions_for_cgm",
+	"CGM Reading": "healthcare.healthcare.hospital.get_permission_query_conditions_for_cgm",
+	"CGM Device": "healthcare.healthcare.hospital.get_permission_query_conditions_for_cgm",
+	"CGM Health Event": "healthcare.healthcare.hospital.get_permission_query_conditions_for_cgm",
+	"CGM Alert": "healthcare.healthcare.hospital.get_permission_query_conditions_for_cgm",
 	"File": "healthcare.healthcare.hospital.get_permission_query_conditions_for_file",
 	"User": "healthcare.healthcare.hospital.get_permission_query_conditions_for_user",
 }
@@ -123,6 +128,11 @@ has_permission = {
 	"Patient Encounter": "healthcare.healthcare.hospital.has_company_permission",
 	"Lab Test": "healthcare.healthcare.hospital.has_company_permission",
 	"Wellscreen Pharmacy Order": "healthcare.healthcare.hospital.has_company_permission",
+	"CGM Connection": "healthcare.healthcare.hospital.has_company_permission",
+	"CGM Reading": "healthcare.healthcare.hospital.has_company_permission",
+	"CGM Device": "healthcare.healthcare.hospital.has_company_permission",
+	"CGM Health Event": "healthcare.healthcare.hospital.has_company_permission",
+	"CGM Alert": "healthcare.healthcare.hospital.has_company_permission",
 }
 
 # DocType Class
@@ -169,6 +179,11 @@ scheduler_events = {
 	"hourly": [
 		"healthcare.healthcare.core_grid_sync.scheduled_sync",
 	],
+	"cron": {
+		"*/5 * * * *": [
+			"healthcare.healthcare.cgm.scheduled_sync",
+		],
+	},
 	"daily": [
 		"healthcare.healthcare.doctype.patient_appointment.patient_appointment.update_appointment_status",
 		"healthcare.healthcare.doctype.fee_validity.fee_validity.update_validity_status",

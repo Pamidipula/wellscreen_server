@@ -1,0 +1,202 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-06 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "patient",
+  "patient_name",
+  "company",
+  "deleted",
+  "column_event",
+  "event_type",
+  "event_type_label",
+  "last_action",
+  "event_datetime",
+  "section_detail",
+  "third_party_user_id",
+  "event_date_ms",
+  "event_date_create_ms",
+  "dedup_key",
+  "column_note",
+  "wearing_record_id",
+  "event_note",
+  "source_id",
+  "section_items",
+  "items"
+ ],
+ "fields": [
+  {
+   "fieldname": "patient",
+   "fieldtype": "Link",
+   "label": "Patient",
+   "options": "Patient",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "patient_name",
+   "fieldtype": "Data",
+   "label": "Patient Name",
+   "fetch_from": "patient.patient_name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Hospital",
+   "options": "Company",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "deleted",
+   "fieldtype": "Check",
+   "label": "Deleted",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "column_event",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "event_type",
+   "fieldtype": "Int",
+   "label": "Event Type",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "event_type_label",
+   "fieldtype": "Data",
+   "label": "Event",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_action",
+   "fieldtype": "Select",
+   "label": "Last Action",
+   "options": "CREATE\nUPDATE\nDELETE",
+   "default": "CREATE"
+  },
+  {
+   "fieldname": "event_datetime",
+   "fieldtype": "Datetime",
+   "label": "Event Time"
+  },
+  {
+   "fieldname": "section_detail",
+   "fieldtype": "Section Break",
+   "label": "Detail"
+  },
+  {
+   "fieldname": "third_party_user_id",
+   "fieldtype": "Data",
+   "label": "Third Party User ID",
+   "search_index": 1
+  },
+  {
+   "fieldname": "event_date_ms",
+   "fieldtype": "Data",
+   "label": "Event Date (ms)"
+  },
+  {
+   "fieldname": "event_date_create_ms",
+   "fieldtype": "Data",
+   "label": "Event Created (ms)"
+  },
+  {
+   "fieldname": "dedup_key",
+   "fieldtype": "Data",
+   "label": "Dedup Key",
+   "unique": 1,
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_note",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "wearing_record_id",
+   "fieldtype": "Data",
+   "label": "Wearing Record"
+  },
+  {
+   "fieldname": "event_note",
+   "fieldtype": "Small Text",
+   "label": "Note"
+  },
+  {
+   "fieldname": "source_id",
+   "fieldtype": "Int",
+   "label": "Server Row ID",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_items",
+   "fieldtype": "Section Break",
+   "label": "Items"
+  },
+  {
+   "fieldname": "items",
+   "fieldtype": "Table",
+   "label": "Items",
+   "options": "CGM Health Event Item"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-06 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Healthcare",
+ "name": "CGM Health Event",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Healthcare Administrator",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Physician",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Nursing User",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Patient",
+   "select": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "autoname": "hash",
+ "naming_rule": "Random",
+ "search_fields": "patient,event_type_label,third_party_user_id"
+}

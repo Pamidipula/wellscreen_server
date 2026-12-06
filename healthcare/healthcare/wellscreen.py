@@ -37,6 +37,11 @@ def ensure_patient_frontend_permissions():
 		"Patient Encounter",
 		"Lab Test",
 		"Wellscreen Pharmacy Order",
+		"CGM Connection",
+		"CGM Reading",
+		"CGM Device",
+		"CGM Health Event",
+		"CGM Alert",
 		"File",
 		"User",
 		"Report",
@@ -75,6 +80,73 @@ def _patient_from_user(user=None):
 	return frappe.db.get_value("Patient", {"user_id": user}, "name") or frappe.db.get_value(
 		"Patient", {"email": user}, "name"
 	)
+
+
+def _require_clinician(allow_nursing=False, allow_lab=False):
+	"""Patients can read their chart. Only a practitioner can change it."""
+	from healthcare.healthcare.hospital import is_hospital_super_admin, is_patient_only_user
+
+	user = frappe.session.user
+	if user in ("Guest", None, ""):
+		frappe.throw("Sign in required", frappe.AuthenticationError)
+	if is_patient_only_user(user):
+		frappe.throw(
+			"Patients can view records but cannot create or change them",
+			frappe.PermissionError,
+		)
+	if is_hospital_super_admin(user):
+		return frappe.db.get_value("Healthcare Practitioner", {"user_id": user}, "name")
+	roles = set(frappe.get_roles(user))
+	practitioner = frappe.db.get_value(
+		"Healthcare Practitioner", {"user_id": user, "status": "Active"}, "name"
+	)
+	allowed = {"Physician"}
+	if allow_nursing:
+		allowed.add("Nursing User")
+	if allow_lab:
+		allowed.update({"Laboratory User", "LabTest Approver"})
+	if not practitioner and not roles.intersection(allowed):
+		frappe.throw(
+			"Only a practitioner can create or change this medical record",
+			frappe.PermissionError,
+		)
+	return practitioner
+
+
+def _assert_doctor_patient(patient, practitioner, appointment=None):
+	"""The visit, when given, must belong to this patient and this practitioner."""
+	patient = _restrict_patient_arg(patient)
+	if not practitioner:
+		if appointment and frappe.db.get_value("Patient Appointment", appointment, "patient") not in (
+			patient,
+			None,
+		):
+			owner = frappe.db.get_value("Patient Appointment", appointment, "patient")
+			if owner and owner != patient:
+				frappe.throw("Appointment does not belong to this patient")
+		return patient
+	if appointment:
+		row = frappe.db.get_value(
+			"Patient Appointment", appointment, ["patient", "practitioner"], as_dict=True
+		)
+		if not row:
+			frappe.throw("Appointment not found")
+		if row.patient != patient:
+			frappe.throw("Appointment does not belong to this patient")
+		if row.practitioner and row.practitioner != practitioner:
+			frappe.throw(
+				"This appointment belongs to another practitioner",
+				frappe.PermissionError,
+			)
+		return patient
+	if not frappe.db.exists(
+		"Patient Appointment", {"patient": patient, "practitioner": practitioner}
+	):
+		frappe.throw(
+			"No appointment links this patient to you",
+			frappe.PermissionError,
+		)
+	return patient
 
 
 def _restrict_patient_arg(patient=None):
@@ -274,6 +346,8 @@ def apply_visit_mode(doc, method=None):
 		if mode not in ("Clinic", "Video"):
 			mode = "Clinic"
 		doc.visit_mode = mode
+	if not doc.get("company") and doc.get("patient"):
+		doc.company = frappe.db.get_value("Patient", doc.patient, "company")
 	if doc.meta.has_field("service_unit") and not doc.get("service_unit"):
 		unit = appointment_service_unit(doc.get("company"), doc.get("practitioner"))
 		if unit:
@@ -379,14 +453,32 @@ def register_patient(patient=None, password=None, **kwargs):
 			p for p in [data.get("first_name"), data.get("last_name")] if p
 		).strip()
 
+	login_id = (data.get("email") or data.get("mobile") or "").strip()
+	if data.get("email"):
+		data["email"] = data["email"].strip()
+	# A staff login must not be turned into a patient or given a new password.
+	if login_id and frappe.db.exists("User", login_id):
+		patient_for_user = frappe.db.get_value("Patient", {"user_id": login_id}, "name")
+		patient_for_email = (
+			frappe.db.get_value("Patient", {"email": data.get("email")}, "name")
+			if data.get("email")
+			else None
+		)
+		if not patient_for_user and not patient_for_email:
+			frappe.throw("An account already exists for this email. Sign in instead.")
+		if patient_for_user and patient_for_email and patient_for_user != patient_for_email:
+			frappe.throw("An account already exists for this email. Sign in instead.")
+
 	ensure_patient_frontend_permissions()
 	reg = _register_patient(data)
 	patient_name = reg["patient"]
 
-	login_id = data.get("email") or data.get("mobile")
 	if login_id and password:
+		linked = frappe.db.get_value("Patient", patient_name, "user_id")
 		if frappe.db.exists("User", login_id):
 			user = frappe.get_doc("User", login_id)
+			if not linked or linked != user.name:
+				frappe.throw("An account already exists for this email. Sign in instead.")
 		else:
 			parts = data["name"].split(" ", 1)
 			user = frappe.new_doc("User")
@@ -394,17 +486,25 @@ def register_patient(patient=None, password=None, **kwargs):
 			user.first_name = parts[0]
 			if len(parts) > 1:
 				user.last_name = parts[1]
-			user.user_type = "Website User"
+			# System User matches the patient logins this app already uses.
+			user.user_type = "System User"
 			user.send_welcome_email = 0
 			user.enabled = 1
-			user.gender = _map_sex(data.get("sex"))
-			user.mobile_no = data.get("mobile")
+			gender = _map_sex(data.get("sex"))
+			if frappe.db.exists("Gender", gender):
+				user.gender = gender
+			if data.get("mobile"):
+				user.mobile_no = data.get("mobile")
 			user.flags.no_welcome_mail = True
 			user.insert(ignore_permissions=True)
 			user.add_roles("Patient")
-		update_password(user.name, password)
-		frappe.db.set_value("Patient", patient_name, "user_id", user.name)
-		frappe.db.set_value("Patient", patient_name, "email", user.email)
+			update_password(user.name, password)
+			company = frappe.db.get_value("Patient", patient_name, "company")
+			if company:
+				frappe.defaults.set_user_default("Company", company, user.name)
+		if not linked:
+			frappe.db.set_value("Patient", patient_name, "user_id", user.name)
+			frappe.db.set_value("Patient", patient_name, "email", user.email)
 		from healthcare.healthcare.hospital import ensure_patient_user_permission
 
 		ensure_patient_user_permission(user.name, patient_name)
@@ -784,9 +884,17 @@ def doctor_patient_view(patient, appointment=None):
 		"encounters": frappe.get_all(
 			"Patient Encounter",
 			filters={"patient": patient, "docstatus": ["!=", 2]},
-			fields=["name", "encounter_date", "practitioner_name", "appointment"],
-			order_by="encounter_date desc",
-			limit_page_length=10,
+			fields=[
+				"name",
+				"encounter_date",
+				"practitioner",
+				"practitioner_name",
+				"appointment",
+				"encounter_comment",
+				"docstatus",
+			],
+			order_by="encounter_date desc, creation desc",
+			limit_page_length=20,
 		),
 		"prescriptions": frappe.get_all(
 			"Wellscreen Pharmacy Order",
@@ -798,7 +906,16 @@ def doctor_patient_view(patient, appointment=None):
 		"lab_tests": frappe.get_all(
 			"Lab Test",
 			filters={"patient": patient, "docstatus": ["!=", 2]},
-			fields=["name", "template", "lab_test_name", "status", "date", "result_date"],
+			fields=[
+				"name",
+				"template",
+				"lab_test_name",
+				"status",
+				"date",
+				"result_date",
+				"practitioner_name",
+				"lab_test_comment",
+			],
 			order_by="creation desc",
 			limit_page_length=10,
 		),
@@ -808,6 +925,7 @@ def doctor_patient_view(patient, appointment=None):
 			fields=["name", "file_name", "file_url", "creation"],
 			limit_page_length=20,
 		),
+		"cgm": _cgm_block(patient),
 	}
 
 
@@ -817,7 +935,10 @@ def start_consultation(appointment):
 		make_encounter,
 	)
 
+	practitioner = _require_clinician()
+	_require(("appointment", appointment))
 	appt = frappe.get_doc("Patient Appointment", appointment)
+	_assert_doctor_patient(appt.patient, practitioner, appointment)
 	if appt.status in ("Open", "Scheduled", "Confirmed"):
 		appt.status = "Checked In"
 		appt.save(ignore_permissions=True)
@@ -842,13 +963,27 @@ def save_examination(
 	notes=None,
 	advice=None,
 ):
+	practitioner = _require_clinician()
+	_require(("encounter", encounter))
 	enc = frappe.get_doc("Patient Encounter", encounter)
-	if notes and enc.meta.has_field("encounter_comment"):
-		enc.encounter_comment = notes
-	if advice and enc.meta.has_field("physical_examination"):
-		enc.physical_examination = advice
-	if diagnosis and enc.meta.has_field("diagnosis"):
-		enc.append("diagnosis", {"diagnosis": diagnosis})
+	if enc.docstatus != 0:
+		frappe.throw("This encounter is already completed")
+	_assert_doctor_patient(enc.patient, practitioner, enc.appointment)
+	lines = []
+	if complaint:
+		lines.append(f"Complaint: {strip_html(complaint)}")
+	if notes:
+		lines.append(strip_html(notes))
+	if advice:
+		lines.append(f"Advice: {strip_html(advice)}")
+	if diagnosis and not frappe.db.exists("Diagnosis", diagnosis):
+		lines.append(f"Diagnosis: {strip_html(diagnosis)}")
+	if lines and enc.meta.has_field("encounter_comment"):
+		enc.encounter_comment = "\n".join(lines)
+	if diagnosis and frappe.db.exists("Diagnosis", diagnosis):
+		already = [row.diagnosis for row in (enc.get("diagnosis") or [])]
+		if diagnosis not in already:
+			enc.append("diagnosis", {"diagnosis": diagnosis})
 	enc.save(ignore_permissions=True)
 	_keep_video_open(enc.appointment)
 	frappe.db.commit()
@@ -857,8 +992,10 @@ def save_examination(
 
 @frappe.whitelist()
 def complete_consultation(appointment=None, encounter=None):
+	practitioner = _require_clinician()
 	if encounter:
 		enc = frappe.get_doc("Patient Encounter", encounter)
+		_assert_doctor_patient(enc.patient, practitioner, enc.appointment or appointment)
 		if enc.docstatus == 0:
 			enc.flags.ignore_permissions = True
 			enc.submit()
@@ -881,9 +1018,20 @@ def create_prescription(
 	appointment=None,
 	encounter=None,
 ):
+	practitioner = _require_clinician()
 	_require(("patient", patient), ("medication", medication))
 	if not frappe.db.exists("Patient", patient):
 		patient = frappe.db.get_value("Patient", {"uid": patient}, "name") or patient
+	patient = _assert_doctor_patient(patient, practitioner, appointment)
+	if encounter:
+		enc_patient, enc_appointment = frappe.db.get_value(
+			"Patient Encounter", encounter, ["patient", "appointment"]
+		)
+		if enc_patient != patient:
+			frappe.throw("Encounter does not belong to this patient")
+		if appointment and enc_appointment and enc_appointment != appointment:
+			frappe.throw("Encounter does not belong to this appointment")
+		appointment = appointment or enc_appointment
 	med_name = medication
 	if frappe.db.exists("Medication", medication):
 		med_name = medication
@@ -906,18 +1054,60 @@ def create_prescription(
 
 
 @frappe.whitelist()
+def update_prescription(
+	prescription,
+	medication=None,
+	dosage=None,
+	period=None,
+	quantity=None,
+	instructions=None,
+):
+	"""Change a prescription written for this practitioner's patient."""
+	practitioner = _require_clinician()
+	_require(("prescription", prescription))
+	doc = frappe.get_doc("Wellscreen Pharmacy Order", prescription)
+	_assert_doctor_patient(doc.patient, practitioner, doc.appointment)
+	if medication:
+		doc.medication_name = medication
+		if frappe.db.exists("Medication", medication):
+			doc.medication = medication
+	if dosage is not None:
+		doc.dosage = dosage
+	if period is not None:
+		doc.period = period
+	if quantity not in (None, ""):
+		doc.quantity = quantity
+	if instructions is not None:
+		doc.instructions = instructions
+	doc.save(ignore_permissions=True)
+	frappe.db.commit()
+	return {
+		"ok": True,
+		"prescription": doc.name,
+		"pharmacy_status": doc.pharmacy_status,
+		"medication_name": doc.medication_name,
+	}
+
+
+@frappe.whitelist()
 def create_lab_order(patient, template, appointment=None, practitioner=None, notes=None):
+	owner = _require_clinician()
 	_require(("patient", patient), ("template", template))
 	if not frappe.db.exists("Patient", patient):
 		patient = frappe.db.get_value("Patient", {"uid": patient}, "name") or patient
+	patient = _assert_doctor_patient(patient, owner, appointment)
 	doc = frappe.new_doc("Lab Test")
 	doc.patient = patient
 	doc.patient_sex = frappe.db.get_value("Patient", patient, "sex")
 	doc.template = template
 	doc.company = frappe.db.get_value("Patient", patient, "company")
 	doc.date = nowdate()
-	if practitioner:
-		doc.practitioner = practitioner
+	doc.practitioner = owner or practitioner
+	note = strip_html(notes or "")
+	if appointment:
+		note = f"{note}\nAppointment: {appointment}".strip()
+	if note and doc.meta.has_field("lab_test_comment"):
+		doc.lab_test_comment = note
 	doc.insert(ignore_permissions=True)
 	frappe.db.commit()
 	return {"ok": True, "lab_test": doc.name, "status": doc.status, "template": template}
@@ -963,9 +1153,12 @@ def pharmacy_queue(status=None, company=None):
 
 @frappe.whitelist()
 def set_pharmacy_status(prescription, status, remarks=None):
+	practitioner = _require_clinician(allow_nursing=True)
 	if status not in PHARMACY_FLOW:
 		frappe.throw(f"Invalid pharmacy status: {status}")
 	doc = frappe.get_doc("Wellscreen Pharmacy Order", prescription)
+	if practitioner:
+		_assert_doctor_patient(doc.patient, practitioner, doc.appointment)
 	user = frappe.session.user
 	now = now_datetime()
 	doc.pharmacy_status = status
@@ -1016,7 +1209,10 @@ def lab_queue(status=None):
 
 @frappe.whitelist()
 def release_lab_result(lab_test):
+	practitioner = _require_clinician(allow_lab=True)
 	doc = frappe.get_doc("Lab Test", lab_test)
+	if practitioner:
+		_assert_doctor_patient(doc.patient, practitioner)
 	if doc.docstatus == 0:
 		doc.submit()
 	frappe.db.set_value("Lab Test", lab_test, "status", "Completed")
@@ -1037,7 +1233,64 @@ def health_passport(patient=None):
 	view["pharmacy"] = frappe.get_all(
 		"Wellscreen Pharmacy Order",
 		filters={"patient": patient},
-		fields=["name", "medication_name", "pharmacy_status", "dosage", "period", "quantity"],
+		fields=[
+			"name",
+			"medication_name",
+			"pharmacy_status",
+			"dosage",
+			"period",
+			"quantity",
+			"instructions",
+			"appointment",
+			"encounter",
+		],
 		order_by="creation desc",
 	)
 	return {"ok": True, **view}
+
+
+def _cgm_block(patient):
+	if not frappe.db.exists("DocType", "CGM Reading"):
+		return None
+	try:
+		from healthcare.healthcare.cgm import summary
+
+		return summary(patient)
+	except Exception:
+		frappe.logger("cgm").warning("CGM summary failed", exc_info=True)
+		return None
+
+
+@frappe.whitelist()
+def cgm_status(patient=None):
+	from healthcare.healthcare.cgm import connection_status
+
+	return connection_status(patient)
+
+
+@frappe.whitelist()
+def cgm_connect(patient=None):
+	from healthcare.healthcare.cgm import start_connect
+
+	return start_connect(patient)
+
+
+@frappe.whitelist()
+def cgm_readings(patient=None, limit=50):
+	from healthcare.healthcare.cgm import list_readings
+
+	return list_readings(patient, limit)
+
+
+@frappe.whitelist()
+def cgm_events(patient=None, limit=50):
+	from healthcare.healthcare.cgm import list_events
+
+	return list_events(patient, limit)
+
+
+@frappe.whitelist()
+def cgm_alerts(patient=None, limit=20):
+	from healthcare.healthcare.cgm import list_alerts
+
+	return list_alerts(patient, limit)

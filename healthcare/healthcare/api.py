@@ -136,7 +136,9 @@ def _register_patient(data):
 	doc.status = data.get("status") or "Active"
 	doc.invite_user = 0
 	doc.customer_group = data.get("customer_group") or "Individual"
-	doc.territory = data.get("territory") or "Thailand"
+	territory = data.get("territory") or "Thailand"
+	if frappe.db.exists("Territory", territory):
+		doc.territory = territory
 	if data.get("email"):
 		doc.email = data.get("email")
 	if data.get("mobile"):
